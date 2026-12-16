@@ -5,6 +5,8 @@ Usage:
     python evaluate.py --retrieval-only     # 2) score the search part only (fast)
     python evaluate.py                      # 3) full test: search + LLM answers (slow on CPU)
     python evaluate.py --k 8 --limit 5      # options: chunks per question, first N questions
+    python evaluate.py --retriever vector   # compare search methods: vector / keyword / hybrid
+    python evaluate.py --tag v2_default     # give the run a name (used in file names and the log)
 
 Metrics:
   Hit@k        share of questions where a relevant chunk is in the top k results.
@@ -59,6 +61,30 @@ def first_relevant_rank(docs, keywords: list) -> int | None:
     return None
 
 
+V1_DEFAULTS = {"split_definitions": False, "retriever": "vector"}   # how v1 always worked
+
+
+def append_log(log_file, summary: dict) -> None:
+    """Add one line to experiments.csv. If the columns changed (e.g. a file from v1),
+    rewrite the file with all columns so old and new runs stay in one table."""
+    rows, fields = [], list(summary)
+    if log_file.exists():
+        with log_file.open(newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            rows = list(reader)
+            old_fields = reader.fieldnames or []
+        fields = old_fields + [c for c in summary if c not in old_fields]
+        for row in rows:                       # rows written by v1 lack the v2 columns
+            for column, v1_value in V1_DEFAULTS.items():
+                if not row.get(column):
+                    row[column] = v1_value
+    rows.append(summary)
+    with log_file.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, restval="")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def check_keywords(questions: list[dict]) -> None:
     """Count, for each question, how many chunks in the whole index contain all its
     context_keywords. 0 means the keywords are wrong (or the spec does not cover it)."""
@@ -84,7 +110,11 @@ def main() -> None:
     parser.add_argument("--retrieval-only", action="store_true", help="skip the LLM (fast)")
     parser.add_argument("--check-keywords", action="store_true", help="validate the test set")
     parser.add_argument("--limit", type=int, default=None, help="only the first N questions")
+    parser.add_argument("--retriever", choices=["vector", "keyword", "hybrid"],
+                        default=config.RETRIEVER, help="search method (default: hybrid)")
+    parser.add_argument("--tag", default="", help="short name for this run, e.g. v1_baseline")
     args = parser.parse_args()
+    tag = re.sub(r"[^A-Za-z0-9_-]", "_", args.tag)
 
     info = rag.index_info()
     if not info:
@@ -99,7 +129,7 @@ def main() -> None:
     rows = []
     for q in questions:
         trap = q.get("expect_not_found", False)
-        hits = rag.retrieve(q["question"], k=args.k)
+        hits = rag.retrieve(q["question"], k=args.k, mode=args.retriever)
         docs = [doc for doc, _ in hits]
         row = {"id": q["id"], "topic": q["topic"], "question": q["question"],
                "hit_rank": "", "answer_correct": "", "keyword_coverage": "", "seconds": "",
@@ -134,9 +164,12 @@ def main() -> None:
     mrr = sum(1 / r["hit_rank"] for r in normal if r["hit_rank"] > 0) / len(normal) if normal else 0
     summary = {
         "time": datetime.now().isoformat(timespec="seconds"),
+        "tag": tag,
         "embed_model": info.get("embed_model"),
         "chunk_size": info.get("chunk_size"),
         "chunk_overlap": info.get("chunk_overlap"),
+        "split_definitions": info.get("split_definitions", False),
+        "retriever": args.retriever,
         "k": args.k,
         "llm": config.LLM_MODEL if use_llm else "-",
         "n_questions": len(normal),
@@ -151,7 +184,8 @@ def main() -> None:
         summary["refusal_rate"] = round(sum(r["answer_correct"] for r in traps) / len(traps), 3) if traps else ""
         summary["avg_seconds"] = round(sum(r["seconds"] for r in rows) / len(rows), 1)
 
-    print("\n📊 Summary")
+    print(f"\n📊 Summary  ({args.retriever} search, chunk {info.get('chunk_size')}, "
+          f"definitions split: {info.get('split_definitions', False)})")
     print(f"   Hit@{args.k}: {hit_rate:.0%}   MRR: {mrr:.2f}   ({len(normal)} questions)")
     if use_llm:
         correct = sum(r["answer_correct"] for r in normal)
@@ -171,19 +205,13 @@ def main() -> None:
     # ---- Save ----
     config.RESULTS_DIR.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    detail_file = config.RESULTS_DIR / f"eval_{stamp}.csv"
+    detail_file = config.RESULTS_DIR / f"eval_{stamp}{'_' + tag if tag else ''}.csv"
     with detail_file.open("w", newline="", encoding="utf-8-sig") as f:  # utf-8-sig opens well in Excel
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
 
-    log_file = config.RESULTS_DIR / "experiments.csv"
-    new_log = not log_file.exists()
-    with log_file.open("a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(summary))
-        if new_log:
-            writer.writeheader()
-        writer.writerow(summary)
+    append_log(config.RESULTS_DIR / "experiments.csv", summary)
     print(f"\n💾 Saved {detail_file.relative_to(config.BASE_DIR)} and results/experiments.csv")
 
 

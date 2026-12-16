@@ -42,3 +42,11 @@ CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1000"))        # characters per chunk
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))   # characters shared by neighbours
 TOP_K = int(os.getenv("TOP_K", "4"))                     # chunks sent to the LLM
 COLLECTION = os.getenv("COLLECTION", "ran_specs")        # table name inside Chroma
+
+# ---- Retrieval method (v2) ----
+# "vector"  = meaning-based search with embeddings (v1 behaviour)
+# "keyword" = BM25 word-matching search
+# "hybrid"  = both, merged with Reciprocal Rank Fusion (default)
+RETRIEVER = os.getenv("RETRIEVER", "hybrid").lower()
+HYBRID_POOL = int(os.getenv("HYBRID_POOL", "20"))   # candidates taken from each method
+RRF_K = 60                                          # standard constant in the RRF formula

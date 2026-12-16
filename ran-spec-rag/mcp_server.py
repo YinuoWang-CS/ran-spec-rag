@@ -19,14 +19,15 @@ mcp = FastMCP("3gpp-ran-docs")
 def search_3gpp_specs(query: str, k: int = 5) -> str:
     """Search the indexed 3GPP RAN specifications (by default TS 38.300 NR overall
     description and TS 38.401 NG-RAN architecture) and return the most relevant
-    passages with their spec and clause numbers. Write the query in English with
-    3GPP terms, e.g. "gNB-DU functions" or "RRC_INACTIVE state".
+    passages with their spec and clause numbers. Uses hybrid search (keywords +
+    meaning). Write the query in English with 3GPP terms, e.g. "gNB-DU functions"
+    or "RRC_INACTIVE state".
     """
     hits = rag.retrieve(query, k=max(1, min(k, 10)))
     if not hits:
         return "The index is empty. Run ingest.py first."
     return "\n\n---\n\n".join(
-        f"[{i}] (similarity {sim:.2f})\n{doc.page_content}" for i, (doc, sim) in enumerate(hits, 1)
+        f"[{i}] (score {score:.3f})\n{doc.page_content}" for i, (doc, score) in enumerate(hits, 1)
     )
 
 

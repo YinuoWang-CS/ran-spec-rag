@@ -1,8 +1,9 @@
 """Step 2: read the 3GPP .docx files, cut them into chunks, and store them in Chroma.
 
 Usage:
-    python ingest.py                       # settings from .env
-    python ingest.py --chunk-size 500      # try another chunk size (for experiments)
+    python ingest.py                          # settings from .env
+    python ingest.py --chunk-size 500         # try another chunk size (for experiments)
+    python ingest.py --no-split-definitions   # v1 behaviour, to compare with v2
 
 How the text is cut:
   - 3GPP documents are organised in numbered clauses ("4.2 Functional split").
@@ -10,6 +11,9 @@ How the text is cut:
   - Each clause is then cut into chunks of about CHUNK_SIZE characters.
   - Every chunk starts with a label like "[TS 38.300 §4.2 Functional split]",
     so both the search and the LLM know where the text comes from.
+  - v2: in "Definitions" clauses every term becomes its own chunk. In v1 a
+    1000-character chunk held several definitions, and the one you needed was
+    drowned out by its neighbours.
 """
 import argparse
 import json
@@ -78,7 +82,8 @@ def parse_heading(text: str) -> tuple[str, str]:
     annex = re.match(r"(Annex [A-Z]+)\s*(?:\([^)]*\))?\s*:?\s*(.*)", text)
     if annex:
         return annex.group(1), annex.group(2)
-    numbered = re.match(r"([A-Z](?:\.\d+)+|\d+(?:\.\d+)*)\s+(.*)", text)
+    # [a-z]? also accepts clauses added later between two others, e.g. 8.15.1.1a (v2 fix)
+    numbered = re.match(r"([A-Z](?:\.\d+)+[a-z]?|\d+(?:\.\d+)*[a-z]?)\s+(.*)", text)
     if numbered:
         return numbered.group(1), numbered.group(2)
     return "", text
@@ -116,8 +121,27 @@ def read_sections(path) -> list[dict]:
     return [s for s in sections if keep(s)]
 
 
+def is_definitions(section: dict) -> bool:
+    return "definition" in section["title"].lower()
+
+
+def definition_entries(lines: list[str], splitter: RecursiveCharacterTextSplitter) -> list[str]:
+    """One entry per defined term. A NOTE or bullet line belongs to the term above it."""
+    entries = []
+    for line in lines:
+        if entries and (line.startswith("NOTE") or line.startswith("- ")):
+            entries[-1] += "\n" + line
+        else:
+            entries.append(line)
+    pieces = []
+    for entry in entries:                       # a very long definition is still split
+        pieces.extend(splitter.split_text(entry))
+    return pieces
+
+
 def make_chunks(sections: list[dict], spec: str, version: str,
-                splitter: RecursiveCharacterTextSplitter) -> list[Document]:
+                splitter: RecursiveCharacterTextSplitter,
+                split_definitions: bool = True) -> list[Document]:
     docs = []
     for section in sections:
         label = f"TS {spec} §{section['number']} {section['title']}".replace("§ ", "")
@@ -125,8 +149,11 @@ def make_chunks(sections: list[dict], spec: str, version: str,
         # little, "Medium Access Control (MAC) > Services and Functions" says a lot.
         title_path = f"{section['parent']} > {section['title']}" if section["parent"] else section["title"]
         header = f"TS {spec} §{section['number']} {title_path}".replace("§ ", "")
-        body = "\n".join(section["lines"])
-        for piece in splitter.split_text(body):
+        if split_definitions and is_definitions(section):
+            pieces = definition_entries(section["lines"], splitter)
+        else:
+            pieces = splitter.split_text("\n".join(section["lines"]))
+        for piece in pieces:
             docs.append(Document(
                 page_content=f"[{header}]\n{piece}",
                 metadata={"spec": spec, "version": version, "section": section["number"],
@@ -139,7 +166,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build the Chroma index from 3GPP .docx files")
     parser.add_argument("--chunk-size", type=int, default=config.CHUNK_SIZE)
     parser.add_argument("--chunk-overlap", type=int, default=config.CHUNK_OVERLAP)
+    parser.add_argument("--no-split-definitions", action="store_true",
+                        help="keep Definitions clauses in normal chunks (v1 behaviour)")
     args = parser.parse_args()
+    split_definitions = not args.no_split_definitions
 
     config.RAW_DIR.mkdir(parents=True, exist_ok=True)
     unzip_new_files()
@@ -153,7 +183,7 @@ def main() -> None:
     for path in files:
         spec, version = spec_from_filename(path.name)
         sections = read_sections(path)
-        docs = make_chunks(sections, spec, version, splitter)
+        docs = make_chunks(sections, spec, version, splitter, split_definitions)
         print(f"📄 TS {spec} v{version}: {len(sections)} clauses -> {len(docs)} chunks")
         all_docs.extend(docs)
         specs.append({"spec": spec, "version": version, "file": path.name, "chunks": len(docs)})
@@ -174,6 +204,7 @@ def main() -> None:
         "embed_model": config.EMBED_MODEL,
         "chunk_size": args.chunk_size,
         "chunk_overlap": args.chunk_overlap,
+        "split_definitions": split_definitions,
         "n_chunks": len(all_docs),
         "specs": specs,
     }

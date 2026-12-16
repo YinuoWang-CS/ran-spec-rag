@@ -1,10 +1,16 @@
 """Core RAG logic: embeddings, vector store, retrieval and answer generation.
 
 RAG = Retrieval-Augmented Generation:
-  1. Retrieval:  find the spec passages most similar to the question (Chroma).
+  1. Retrieval:  find the spec passages that best match the question.
   2. Generation: give those passages to an LLM and ask it to answer from them only.
+
+Retrieval has three modes (v2):
+  vector   meaning-based search with embeddings in Chroma (v1)
+  keyword  BM25: classic word-matching search, good for exact terms like "LDPC"
+  hybrid   run both and merge the two rankings with Reciprocal Rank Fusion (RRF)
 """
 import json
+import re
 import time
 from functools import lru_cache
 
@@ -15,8 +21,14 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama, OllamaEmbeddings
+from rank_bm25 import BM25Okapi
 
 import config
+
+# Common English words that carry no meaning for search
+STOPWORDS = set("""a an and are as at be by can do does for from has have how in is it its
+of on or that the their there these this to was what when where which who why will with
+you your into than then them they not no yes about between used use""".split())
 
 NOT_FOUND = "Not found in the provided 3GPP documents."
 
@@ -95,11 +107,75 @@ def index_info() -> dict:
     return {}
 
 
-def retrieve(question: str, k: int | None = None) -> list[tuple[Document, float]]:
-    """Return the k most similar chunks as (document, similarity) pairs, best first."""
-    hits = get_vectorstore().similarity_search_with_score(question, k=k or config.TOP_K)
+def tokenize(text: str) -> list[str]:
+    """Split text into lowercase words for BM25. Keeps 3GPP terms whole
+    (gNB-DU, RRC_IDLE) and removes a plural 's' so 'states' matches 'state'."""
+    words = []
+    for word in re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", text.lower()):
+        if word in STOPWORDS:
+            continue
+        if len(word) > 3 and word.endswith("ies"):
+            word = word[:-3] + "y"
+        elif len(word) > 2 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]
+        words.append(word)
+    return words
+
+
+@lru_cache(maxsize=1)
+def get_bm25() -> tuple[BM25Okapi | None, list[Document]]:
+    """Build the BM25 keyword index from all chunks stored in Chroma (takes ~1 s)."""
+    data = get_vectorstore().get(include=["documents", "metadatas"])
+    docs = [Document(page_content=text, metadata=meta, id=doc_id)
+            for doc_id, text, meta in zip(data["ids"], data["documents"], data["metadatas"])]
+    if not docs:
+        return None, []
+    return BM25Okapi([tokenize(doc.page_content) for doc in docs]), docs
+
+
+def vector_search(question: str, n: int) -> list[tuple[Document, float]]:
+    hits = get_vectorstore().similarity_search_with_score(question, k=n)
     # Chroma returns a cosine *distance*; similarity = 1 - distance is easier to read.
     return [(doc, 1 - distance) for doc, distance in hits]
+
+
+def keyword_search(question: str, n: int) -> list[tuple[Document, float]]:
+    bm25, docs = get_bm25()
+    if bm25 is None:
+        return []
+    scores = bm25.get_scores(tokenize(question))
+    best = sorted(range(len(docs)), key=lambda i: scores[i], reverse=True)[:n]
+    return [(docs[i], float(scores[i])) for i in best if scores[i] > 0]
+
+
+def hybrid_search(question: str, n: int) -> list[tuple[Document, float]]:
+    """Reciprocal Rank Fusion: a chunk gets 1 / (60 + rank) from each list it is in.
+    Chunks ranked high by both methods win. Only ranks are used, so the two very
+    different score scales (cosine vs BM25) never have to be compared."""
+    pool = max(config.HYBRID_POOL, n)
+    fused, chunks = {}, {}
+    for results in (vector_search(question, pool), keyword_search(question, pool)):
+        for rank, (doc, _) in enumerate(results, start=1):
+            key = doc.id or doc.page_content
+            chunks[key] = doc
+            fused[key] = fused.get(key, 0.0) + 1 / (config.RRF_K + rank)
+    best = sorted(fused, key=fused.get, reverse=True)[:n]
+    return [(chunks[key], fused[key]) for key in best]
+
+
+def retrieve(question: str, k: int | None = None,
+             mode: str | None = None) -> list[tuple[Document, float]]:
+    """Return the k best chunks as (document, score) pairs, best first.
+    The score depends on the mode: cosine similarity, BM25 score, or RRF score."""
+    k = k or config.TOP_K
+    mode = mode or config.RETRIEVER
+    if mode == "vector":
+        return vector_search(question, k)
+    if mode == "keyword":
+        return keyword_search(question, k)
+    if mode == "hybrid":
+        return hybrid_search(question, k)
+    raise ValueError(f"RETRIEVER must be vector, keyword or hybrid, not {mode!r}")
 
 
 def format_context(docs: list[Document]) -> str:
@@ -112,15 +188,15 @@ def generate(question: str, docs: list[Document]) -> str:
     return chain.invoke({"context": format_context(docs), "question": question}).strip()
 
 
-def answer(question: str, k: int | None = None) -> dict:
+def answer(question: str, k: int | None = None, mode: str | None = None) -> dict:
     """Full RAG: retrieve, then generate. Returns the answer, its sources and the time taken."""
     start = time.time()
-    hits = retrieve(question, k)
+    hits = retrieve(question, k, mode)
     docs = [doc for doc, _ in hits]
     text = generate(question, docs)
     return {
         "answer": text,
-        "sources": [{"source": doc.metadata["source"], "similarity": sim, "text": doc.page_content}
-                    for doc, sim in hits],
+        "sources": [{"source": doc.metadata["source"], "score": score, "text": doc.page_content}
+                    for doc, score in hits],
         "seconds": round(time.time() - start, 1),
     }

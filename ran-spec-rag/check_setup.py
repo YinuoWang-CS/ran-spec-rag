@@ -31,7 +31,7 @@ report((3, 10) <= (v.major, v.minor) <= newest, f"Python {v.major}.{v.minor}",
 
 # 2. Packages
 for module in ["langchain_core", "langchain_text_splitters", "langchain_chroma",
-               "langchain_ollama", "chromadb", "docx", "dotenv", "mcp"]:
+               "langchain_ollama", "chromadb", "rank_bm25", "docx", "dotenv", "mcp"]:
     try:
         importlib.import_module(module)
         report(True, f"package {module}")
