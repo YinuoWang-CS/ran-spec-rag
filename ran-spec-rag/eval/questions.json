@@ -1,0 +1,394 @@
+[
+  {
+    "id": "Q01",
+    "spec": "38.300",
+    "topic": "Architecture",
+    "question": "What two types of nodes make up the NG-RAN?",
+    "reference_answer": "gNBs (NR user plane and control plane towards the UE) and ng-eNBs (E-UTRA user plane and control plane towards the UE).",
+    "context_keywords": [
+      "gNB",
+      "ng-eNB"
+    ],
+    "answer_keywords": [
+      "gNB",
+      "ng-eNB"
+    ]
+  },
+  {
+    "id": "Q02",
+    "spec": "38.300",
+    "topic": "Architecture",
+    "question": "Which interface interconnects gNBs and ng-eNBs with each other?",
+    "reference_answer": "The Xn interface.",
+    "context_keywords": [
+      "Xn",
+      "interconnected"
+    ],
+    "answer_keywords": [
+      "Xn"
+    ]
+  },
+  {
+    "id": "Q03",
+    "spec": "38.300",
+    "topic": "Architecture",
+    "question": "Through which interfaces is the NG-RAN connected to the AMF and to the UPF?",
+    "reference_answer": "NG-C to the AMF and NG-U to the UPF (together called the NG interface).",
+    "context_keywords": [
+      "NG-C",
+      "NG-U",
+      "AMF",
+      "UPF"
+    ],
+    "answer_keywords": [
+      "NG-C",
+      "NG-U"
+    ]
+  },
+  {
+    "id": "Q04",
+    "spec": "38.300",
+    "topic": "Functional split",
+    "question": "Which radio resource management functions does the gNB host?",
+    "reference_answer": "Radio bearer control, radio admission control, connection mobility control, and dynamic allocation of resources to UEs in uplink and downlink (scheduling).",
+    "context_keywords": [
+      "Radio Bearer Control",
+      "Radio Admission Control"
+    ],
+    "answer_keywords": [
+      [
+        "Radio Bearer Control",
+        "radio bearer"
+      ],
+      [
+        "admission",
+        "scheduling",
+        "mobility control",
+        "dynamic allocation"
+      ]
+    ]
+  },
+  {
+    "id": "Q05",
+    "spec": "38.300",
+    "topic": "Protocol stack",
+    "question": "Which protocol sublayers make up the NR user plane protocol stack?",
+    "reference_answer": "SDAP, PDCP, RLC and MAC (over the physical layer), terminated in the gNB on the network side.",
+    "context_keywords": [
+      "SDAP",
+      "PDCP",
+      "RLC",
+      "MAC"
+    ],
+    "answer_keywords": [
+      "SDAP",
+      "PDCP",
+      "RLC",
+      "MAC"
+    ]
+  },
+  {
+    "id": "Q06",
+    "spec": "38.300",
+    "topic": "RRC",
+    "question": "What are the three RRC states a UE can be in?",
+    "reference_answer": "RRC_IDLE, RRC_INACTIVE and RRC_CONNECTED.",
+    "context_keywords": [
+      "RRC_IDLE",
+      "RRC_INACTIVE",
+      "RRC_CONNECTED"
+    ],
+    "answer_keywords": [
+      [
+        "RRC_IDLE",
+        "RRC IDLE",
+        "idle"
+      ],
+      [
+        "RRC_INACTIVE",
+        "RRC INACTIVE",
+        "inactive"
+      ],
+      [
+        "RRC_CONNECTED",
+        "RRC CONNECTED",
+        "connected"
+      ]
+    ]
+  },
+  {
+    "id": "Q07",
+    "spec": "38.300",
+    "topic": "Layer 2",
+    "question": "What are the main functions of the SDAP sublayer?",
+    "reference_answer": "Mapping between a QoS flow and a data radio bearer, and marking the QoS flow ID (QFI) in DL and UL packets.",
+    "context_keywords": [
+      "SDAP",
+      "QoS flow",
+      "data radio bearer"
+    ],
+    "answer_keywords": [
+      "QoS flow",
+      [
+        "data radio bearer",
+        "DRB"
+      ]
+    ]
+  },
+  {
+    "id": "Q08",
+    "spec": "38.300",
+    "topic": "Layer 2",
+    "question": "What transmission modes does the RLC sublayer support?",
+    "reference_answer": "Transparent Mode (TM), Unacknowledged Mode (UM) and Acknowledged Mode (AM).",
+    "context_keywords": [
+      "Transparent Mode",
+      "Unacknowledged Mode",
+      "Acknowledged Mode"
+    ],
+    "answer_keywords": [
+      [
+        "Transparent",
+        "TM"
+      ],
+      [
+        "Unacknowledged",
+        "UM"
+      ],
+      [
+        "Acknowledged Mode",
+        "AM"
+      ]
+    ]
+  },
+  {
+    "id": "Q09",
+    "spec": "38.300",
+    "topic": "Physical layer",
+    "question": "Which waveforms are used in the NR downlink and uplink?",
+    "reference_answer": "Downlink: OFDM with a cyclic prefix (CP-OFDM). Uplink: CP-OFDM, with transform precoding (DFT spreading, i.e. DFT-s-OFDM) that can be enabled or disabled.",
+    "context_keywords": [
+      "cyclic prefix",
+      "transform precoding"
+    ],
+    "answer_keywords": [
+      [
+        "cyclic prefix",
+        "CP-OFDM"
+      ],
+      [
+        "transform precoding",
+        "DFT"
+      ]
+    ]
+  },
+  {
+    "id": "Q10",
+    "spec": "38.300",
+    "topic": "Physical layer",
+    "question": "Which channel coding is used for transport blocks, and which for the PBCH and control information?",
+    "reference_answer": "Quasi-cyclic LDPC codes for transport blocks (data); Polar codes for the PBCH and control information.",
+    "context_keywords": [
+      "LDPC"
+    ],
+    "answer_keywords": [
+      "LDPC",
+      "Polar"
+    ]
+  },
+  {
+    "id": "Q11",
+    "spec": "38.300",
+    "topic": "Physical layer",
+    "question": "What signals does an SS/PBCH block (SSB) consist of?",
+    "reference_answer": "The primary synchronization signal (PSS), the secondary synchronization signal (SSS) and the PBCH.",
+    "context_keywords": [
+      "PSS",
+      "SSS",
+      "PBCH"
+    ],
+    "answer_keywords": [
+      [
+        "PSS",
+        "primary synchronization signal",
+        "primary synchronisation signal"
+      ],
+      [
+        "SSS",
+        "secondary synchronization signal",
+        "secondary synchronisation signal"
+      ],
+      "PBCH"
+    ]
+  },
+  {
+    "id": "Q12",
+    "spec": "38.300",
+    "topic": "Physical layer",
+    "question": "What is Bandwidth Adaptation (BA) in NR and why is it used?",
+    "reference_answer": "The UE's receive and transmit bandwidth need not be as large as the cell bandwidth and can be adjusted (e.g. shrunk during low activity to save power). It is done by configuring bandwidth parts (BWPs) and switching the active BWP.",
+    "context_keywords": [
+      "Bandwidth Adaptation",
+      "BWP"
+    ],
+    "answer_keywords": [
+      "power",
+      [
+        "BWP",
+        "bandwidth part"
+      ]
+    ]
+  },
+  {
+    "id": "Q13",
+    "spec": "38.300",
+    "topic": "Procedures",
+    "question": "Which two random access types, by number of steps, does NR support?",
+    "reference_answer": "The 4-step RA type (with MSG1) and the 2-step RA type (with MSGA).",
+    "context_keywords": [
+      "4-step RA type",
+      "2-step RA type"
+    ],
+    "answer_keywords": [
+      [
+        "4-step",
+        "four-step",
+        "4 step"
+      ],
+      [
+        "2-step",
+        "two-step",
+        "2 step"
+      ]
+    ]
+  },
+  {
+    "id": "Q14",
+    "spec": "38.300",
+    "topic": "QoS",
+    "question": "What is the finest granularity of QoS differentiation in a PDU session?",
+    "reference_answer": "The QoS flow, identified by the QoS Flow ID (QFI).",
+    "context_keywords": [
+      "finest granularity",
+      "QoS flow"
+    ],
+    "answer_keywords": [
+      "QoS flow"
+    ]
+  },
+  {
+    "id": "Q15",
+    "spec": "38.300",
+    "topic": "Network slicing",
+    "question": "How is a network slice identified?",
+    "reference_answer": "By the S-NSSAI (Single Network Slice Selection Assistance Information): a Slice/Service Type (SST) plus an optional Slice Differentiator (SD).",
+    "context_keywords": [
+      "S-NSSAI"
+    ],
+    "answer_keywords": [
+      "S-NSSAI"
+    ]
+  },
+  {
+    "id": "Q16",
+    "spec": "38.401",
+    "topic": "CU/DU split",
+    "question": "Which interface connects a gNB-CU and a gNB-DU?",
+    "reference_answer": "The F1 interface.",
+    "context_keywords": [
+      "gNB-CU",
+      "gNB-DU",
+      "F1"
+    ],
+    "answer_keywords": [
+      "F1"
+    ]
+  },
+  {
+    "id": "Q17",
+    "spec": "38.401",
+    "topic": "CU/DU split",
+    "question": "Which protocol layers does the gNB-DU host?",
+    "reference_answer": "RLC, MAC and PHY.",
+    "context_keywords": [
+      "gNB-DU",
+      "RLC",
+      "MAC",
+      "PHY"
+    ],
+    "answer_keywords": [
+      "RLC",
+      "MAC",
+      [
+        "PHY",
+        "physical"
+      ]
+    ]
+  },
+  {
+    "id": "Q18",
+    "spec": "38.401",
+    "topic": "CU/DU split",
+    "question": "Which protocols does the gNB-CU host?",
+    "reference_answer": "RRC, SDAP and PDCP (RRC and PDCP in the case of an en-gNB).",
+    "context_keywords": [
+      "gNB-CU",
+      "RRC",
+      "SDAP",
+      "PDCP"
+    ],
+    "answer_keywords": [
+      "RRC",
+      "SDAP",
+      "PDCP"
+    ]
+  },
+  {
+    "id": "Q19",
+    "spec": "38.401",
+    "topic": "CU/DU split",
+    "question": "Which interface connects the gNB-CU-CP and the gNB-CU-UP?",
+    "reference_answer": "The E1 interface.",
+    "context_keywords": [
+      "gNB-CU-CP",
+      "gNB-CU-UP",
+      "E1"
+    ],
+    "answer_keywords": [
+      "E1"
+    ]
+  },
+  {
+    "id": "Q20",
+    "spec": "38.401",
+    "topic": "CU/DU split",
+    "question": "Can one cell be served by more than one gNB-DU?",
+    "reference_answer": "No. One gNB-DU supports one or multiple cells, but one cell is supported by only one gNB-DU.",
+    "context_keywords": [
+      "only one gNB-DU"
+    ],
+    "answer_keywords": [
+      [
+        "only one",
+        "single",
+        "one gNB-DU"
+      ]
+    ]
+  },
+  {
+    "id": "T01",
+    "spec": "-",
+    "topic": "Out of scope",
+    "question": "What is the retail price of a 5G base station in Malaysia?",
+    "reference_answer": "Not in the specs. The assistant should say it cannot find it.",
+    "expect_not_found": true
+  },
+  {
+    "id": "T02",
+    "spec": "-",
+    "topic": "Out of scope",
+    "question": "Which company shipped the first commercial gNB?",
+    "reference_answer": "Not in the specs. The assistant should say it cannot find it.",
+    "expect_not_found": true
+  }
+]
