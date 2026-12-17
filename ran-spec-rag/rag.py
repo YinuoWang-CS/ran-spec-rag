@@ -4,10 +4,12 @@ RAG = Retrieval-Augmented Generation:
   1. Retrieval:  find the spec passages that best match the question.
   2. Generation: give those passages to an LLM and ask it to answer from them only.
 
-Retrieval has three modes (v2):
+Retrieval has four modes:
   vector   meaning-based search with embeddings in Chroma (v1)
-  keyword  BM25: classic word-matching search, good for exact terms like "LDPC"
-  hybrid   run both and merge the two rankings with Reciprocal Rank Fusion (RRF)
+  keyword  BM25: classic word-matching search, good for exact terms like "LDPC" (v2)
+  hybrid   run both and merge the two rankings with Reciprocal Rank Fusion (v2)
+  rerank   run both, then a cross-encoder reads the question with each candidate
+           and scores it; the best-scored chunks win (v3)
 """
 import json
 import re
@@ -24,6 +26,8 @@ from langchain_ollama import ChatOllama, OllamaEmbeddings
 from rank_bm25 import BM25Okapi
 
 import config
+
+RETRIEVERS = ("vector", "keyword", "hybrid", "rerank")
 
 # Common English words that carry no meaning for search
 STOPWORDS = set("""a an and are as at be by can do does for from has have how in is it its
@@ -84,20 +88,24 @@ def get_vectorstore() -> Chroma:
     )
 
 
-@lru_cache(maxsize=1)
-def get_llm():
-    """Return the chat model chosen in .env (local Ollama or an OpenAI-compatible API)."""
+def get_chat_model(model: str, temperature: float = 0, json_mode: bool = False):
+    """A chat model from .env's provider: local Ollama or an OpenAI-compatible API.
+    json_mode asks the model to reply with JSON only (used by make_synthetic.py)."""
     if config.LLM_PROVIDER == "openai":
         from langchain_openai import ChatOpenAI
-        return ChatOpenAI(
-            model=config.LLM_MODEL,
-            base_url=config.OPENAI_BASE_URL or None,
-            api_key=config.OPENAI_API_KEY,
-            temperature=0,
-        )
+        extra = {"response_format": {"type": "json_object"}} if json_mode else {}
+        return ChatOpenAI(model=model, base_url=config.OPENAI_BASE_URL or None,
+                          api_key=config.OPENAI_API_KEY, temperature=temperature,
+                          model_kwargs=extra)
     # num_ctx: how many tokens the model can read at once; 4096 fits 4-6 chunks.
-    return ChatOllama(model=config.LLM_MODEL, base_url=config.OLLAMA_BASE_URL,
-                      temperature=0, num_ctx=4096)
+    return ChatOllama(model=model, base_url=config.OLLAMA_BASE_URL, temperature=temperature,
+                      num_ctx=4096, format="json" if json_mode else None)
+
+
+@lru_cache(maxsize=1)
+def get_llm():
+    """The chat model that writes the answers (LLM_MODEL in .env)."""
+    return get_chat_model(config.LLM_MODEL)
 
 
 def index_info() -> dict:
@@ -163,10 +171,40 @@ def hybrid_search(question: str, n: int) -> list[tuple[Document, float]]:
     return [(chunks[key], fused[key]) for key in best]
 
 
+@lru_cache(maxsize=1)
+def get_reranker():
+    """Load the cross-encoder once (downloads ~1 GB the first time)."""
+    try:
+        from sentence_transformers import CrossEncoder
+    except ImportError as error:
+        raise SystemExit("❌ The rerank mode needs sentence-transformers: "
+                         "pip install -r requirements-rerank.txt") from error
+    return CrossEncoder(config.RERANK_MODEL, max_length=512)
+
+
+def rerank_search(question: str, n: int) -> list[tuple[Document, float]]:
+    """Re-ranking: take the top candidates of BOTH searches, then let a cross-encoder
+    read the question together with each candidate and score how well it answers it.
+    Every candidate is judged on its own, so a chunk found by only one search is not
+    pushed out just because the other search missed it (the RRF problem seen in v2)."""
+    pool = max(config.HYBRID_POOL, n)
+    candidates = {}
+    for results in (vector_search(question, pool), keyword_search(question, pool)):
+        for doc, _ in results:
+            candidates.setdefault(doc.id or doc.page_content, doc)
+    docs = list(candidates.values())
+    if not docs:
+        return []
+    scores = get_reranker().predict([(question, doc.page_content) for doc in docs],
+                                    show_progress_bar=False)
+    best = sorted(range(len(docs)), key=lambda i: scores[i], reverse=True)[:n]
+    return [(docs[i], float(scores[i])) for i in best]
+
+
 def retrieve(question: str, k: int | None = None,
              mode: str | None = None) -> list[tuple[Document, float]]:
     """Return the k best chunks as (document, score) pairs, best first.
-    The score depends on the mode: cosine similarity, BM25 score, or RRF score."""
+    The score depends on the mode: cosine similarity, BM25, RRF or cross-encoder score."""
     k = k or config.TOP_K
     mode = mode or config.RETRIEVER
     if mode == "vector":
@@ -175,7 +213,9 @@ def retrieve(question: str, k: int | None = None,
         return keyword_search(question, k)
     if mode == "hybrid":
         return hybrid_search(question, k)
-    raise ValueError(f"RETRIEVER must be vector, keyword or hybrid, not {mode!r}")
+    if mode == "rerank":
+        return rerank_search(question, k)
+    raise ValueError(f"RETRIEVER must be one of {', '.join(RETRIEVERS)}, not {mode!r}")
 
 
 def format_context(docs: list[Document]) -> str:

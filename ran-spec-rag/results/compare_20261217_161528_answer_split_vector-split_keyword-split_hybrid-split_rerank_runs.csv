@@ -1,0 +1,5 @@
+run,n,rate,ci_low,ci_high,plain,spec
+split_vector,40,0.5,0.35,0.65,0.15,0.85
+split_keyword,40,0.45,0.3,0.6,0.15,0.75
+split_hybrid,40,0.5,0.35,0.65,0.2,0.8
+split_rerank,40,0.575,0.425,0.725,0.25,0.9

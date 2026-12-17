@@ -1,0 +1,2 @@
+run_a,run_b,n_common,rate_a,rate_b,only_a,only_b,p_value,p_holm
+nosplit_hybrid,split_hybrid,40,0.5,0.475,2,1,1.0,1.0

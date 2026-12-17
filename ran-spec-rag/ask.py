@@ -5,6 +5,7 @@ Usage:
     python ask.py                                     # chat mode, empty line to quit
     python ask.py "What is SDAP?" --show-context      # also print the retrieved chunks
     python ask.py "What is LDPC?" --retriever vector  # compare search methods
+    python ask.py "What is LDPC?" --retriever rerank  # v3: re-ranked results
 """
 import argparse
 
@@ -27,8 +28,8 @@ def main() -> None:
     parser.add_argument("question", nargs="*", help="your question (English works best)")
     parser.add_argument("--k", type=int, default=config.TOP_K, help="how many chunks to retrieve")
     parser.add_argument("--show-context", action="store_true", help="print the retrieved chunks")
-    parser.add_argument("--retriever", choices=["vector", "keyword", "hybrid"],
-                        default=config.RETRIEVER, help="search method (default: hybrid)")
+    parser.add_argument("--retriever", choices=rag.RETRIEVERS, default=config.RETRIEVER,
+                        help="search method (default from .env)")
     args = parser.parse_args()
 
     if not rag.index_info():

@@ -38,6 +38,14 @@ for module in ["langchain_core", "langchain_text_splitters", "langchain_chroma",
     except ImportError:
         report(False, f"package {module} missing", "pip install -r requirements.txt")
 
+# 2b. Optional: re-ranker (only needed for --retriever rerank)
+try:
+    importlib.import_module("sentence_transformers")
+    print("✅ optional: sentence-transformers (rerank mode available)")
+except ImportError:
+    print("ℹ️  optional: sentence-transformers not installed (only needed for rerank mode: "
+          "pip install -r requirements-rerank.txt)")
+
 # 3. Ollama running, models pulled
 try:
     with urllib.request.urlopen(config.OLLAMA_BASE_URL + "/api/tags", timeout=5) as response:

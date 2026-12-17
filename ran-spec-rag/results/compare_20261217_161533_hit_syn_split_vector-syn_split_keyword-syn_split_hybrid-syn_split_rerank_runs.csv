@@ -1,0 +1,5 @@
+run,n,rate,ci_low,ci_high,plain,spec
+syn_split_vector,160,0.775,0.713,0.838,0.6,0.95
+syn_split_keyword,160,0.819,0.756,0.875,0.675,0.963
+syn_split_hybrid,160,0.844,0.787,0.894,0.725,0.963
+syn_split_rerank,160,0.844,0.787,0.894,0.713,0.975

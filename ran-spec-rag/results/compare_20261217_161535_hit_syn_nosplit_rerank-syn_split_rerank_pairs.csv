@@ -1,0 +1,2 @@
+run_a,run_b,n_common,rate_a,rate_b,only_a,only_b,p_value,p_holm
+syn_nosplit_rerank,syn_split_rerank,160,0.838,0.844,0,1,1.0,1.0

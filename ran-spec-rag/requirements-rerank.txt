@@ -1,0 +1,3 @@
+# Optional (v3): the cross-encoder re-ranker used by --retriever rerank.
+# Installs PyTorch. Works on Google Colab; on an Intel Mac it may not install.
+sentence-transformers>=3.0

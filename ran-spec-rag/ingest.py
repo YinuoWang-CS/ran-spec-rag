@@ -57,8 +57,8 @@ def spec_from_filename(filename: str) -> tuple[str, str]:
 
 def clean(text: str) -> str:
     """Normalise special spaces/hyphens that Word uses, and collapse repeated spaces."""
-    text = text.replace(" ", " ").replace("\t", " ")
-    text = text.replace("‑", "-").replace("‐", "-")
+    text = text.replace("\u00a0", " ").replace("\t", " ")
+    text = text.replace("\u2011", "-").replace("\u2010", "-")
     return re.sub(r" {2,}", " ", text).strip()
 
 

@@ -1,0 +1,7 @@
+run_a,run_b,n_common,rate_a,rate_b,only_a,only_b,p_value,p_holm
+syn_nosplit_vector,syn_nosplit_keyword,160,0.775,0.825,9,17,0.1686,0.6746
+syn_nosplit_vector,syn_nosplit_hybrid,160,0.775,0.844,2,13,0.0074,0.0443
+syn_nosplit_vector,syn_nosplit_rerank,160,0.775,0.838,7,17,0.0639,0.3196
+syn_nosplit_keyword,syn_nosplit_hybrid,160,0.825,0.844,4,7,0.5488,1.0
+syn_nosplit_keyword,syn_nosplit_rerank,160,0.825,0.838,7,9,0.8036,1.0
+syn_nosplit_hybrid,syn_nosplit_rerank,160,0.844,0.838,7,6,1.0,1.0
