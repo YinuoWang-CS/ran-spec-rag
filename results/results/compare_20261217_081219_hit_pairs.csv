@@ -1,0 +1,2 @@
+run_a,run_b,n_common,rate_a,rate_b,only_a,only_b,p_value,p_holm
+syn_nosplit_keyword,syn_split_keyword,160,0.825,0.819,1,0,1.0,1.0

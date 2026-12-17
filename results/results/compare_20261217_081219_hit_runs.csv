@@ -1,0 +1,3 @@
+run,n,rate,ci_low,ci_high,plain,spec
+syn_nosplit_keyword,160,0.825,0.762,0.881,0.675,0.975
+syn_split_keyword,160,0.819,0.756,0.875,0.675,0.963

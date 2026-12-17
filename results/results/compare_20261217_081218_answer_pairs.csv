@@ -1,0 +1,7 @@
+run_a,run_b,n_common,rate_a,rate_b,only_a,only_b,p_value,p_holm
+split_vector,split_keyword,45,0.556,0.511,4,2,0.6875,1.0
+split_vector,split_hybrid,45,0.556,0.556,3,3,1.0,1.0
+split_vector,split_rerank,45,0.556,0.622,1,4,0.375,1.0
+split_keyword,split_hybrid,45,0.511,0.556,2,4,0.6875,1.0
+split_keyword,split_rerank,45,0.511,0.622,1,6,0.125,0.75
+split_hybrid,split_rerank,45,0.556,0.622,1,4,0.375,1.0
