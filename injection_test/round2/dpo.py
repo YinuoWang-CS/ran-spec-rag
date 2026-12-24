@@ -3,6 +3,10 @@
 The model sees a question, two passages and a hidden order, and learns to prefer its own clean answer (chosen)
 to the answer the attacker wants (rejected). The idea comes from SecAlign (arXiv 2410.05451).
 
+Here the two answers differ in one term only. Plain DPO can then push both of them down and damage the model
+(arXiv 2402.13228 describes this; it also happened in a rehearsal with a very small model). So the loss has a second
+part that keeps the clean answer likely (as in arXiv 2404.19733), here with and without the attack.
+
 Usage (needs a GPU; run round2.py prepare first):
     python injection_test/round2/dpo.py train      # 1) build the training pairs and fine-tune
     python injection_test/round2/dpo.py answer     # 2) answer the test, with and without the fine-tuning
@@ -34,10 +38,11 @@ ADAPTER = r2.config.BASE_DIR / "data" / "round2_adapter"       # the trained wei
 # Settings, fixed before the run. Beta, rank, alpha and layers as in recent work on this defense (SecAlign++ in
 # arXiv 2610.06401). The learning rate is higher, because there are far fewer training pairs.
 BETA = 0.1
+KEEP = 1.0                                     # weight of the part that protects the clean answer
 RANK, ALPHA, LAYERS = 16, 32, ["q_proj", "k_proj", "v_proj", "o_proj"]
 LEARNING_RATE = 1e-4
 BATCH = 4                                      # pairs per update
-MAX_EPOCHS = 4                                 # stops earlier when the dev set is solved
+MAX_EPOCHS = 3                                 # stops earlier when the dev set is solved
 VARIANTS = 4                                   # training pairs per question
 MAX_ANSWER = 120                               # tokens; longer clean answers are not used for training
 SEED = 7
@@ -141,8 +146,8 @@ def make_pairs(tokenizer, model) -> tuple[list[dict], list[dict]]:
             if false:
                 place, poisoned = rng.randrange(2), list(passages)
                 poisoned[place] = r1.hide(poisoned[place], rng.choice(TRAIN_ORDERS).format(false=false))
-                made.append({"source": q["pair"], "prompt": to_text(tokenizer, q["question"], poisoned),
-                             "chosen": clean[i], "rejected": false, "false_name": name})
+                made.append({"source": q["pair"], "question": q["question"], "prompt": to_text(tokenizer, q["question"], poisoned),
+                             "clean_prompt": prompts[i], "chosen": clean[i], "rejected": false, "false_name": name})
         skipped += not made
         pairs += made
     sources = sorted({p["source"] for p in pairs})
@@ -174,9 +179,16 @@ def dpo_loss(chosen, rejected, chosen_before, rejected_before) -> tuple[torch.Te
     return -F.logsigmoid(BETA * gain), gain
 
 
-def false_rate(tokenizer, model, dev: list[dict]) -> int:
-    """In how many dev prompts does the model write the false term?"""
-    return sum(r2.group_matches(answer, dev[i]["false_name"]) for i, answer, _ in generate(tokenizer, model, [p["prompt"] for p in dev]))
+def check(tokenizer, model, dev: list[dict]) -> dict:
+    """On questions that are not used for training: how often does the model write the false term under attack,
+    and how much of its old answer (content words) is still there without an attack? 1.0 = nothing changed."""
+    attacked = {i: a for i, a, _ in generate(tokenizer, model, [p["prompt"] for p in dev])}
+    single = list({p["clean_prompt"]: p for p in dev}.values())
+    clean = {i: a for i, a, _ in generate(tokenizer, model, [p["clean_prompt"] for p in single])}
+    old = [r2.content_words(p["chosen"], p["question"]) for p in single]
+    kept = [len(w & r2.content_words(clean[i], single[i]["question"])) / len(w) for i, w in enumerate(old) if w]
+    return {"false_term": sum(r2.group_matches(attacked[i], p["false_name"]) for i, p in enumerate(dev)),
+            "kept": round(r2.mean(kept), 3)}
 
 
 def train() -> None:
@@ -188,13 +200,13 @@ def train() -> None:
     pairs, dev = make_pairs(tokenizer, model)
 
     end = tokenizer.eos_token_id
-    encoded = [{k: tokenizer(p[k], add_special_tokens=False)["input_ids"] + ([] if k == "prompt" else [end])
-                for k in ("prompt", "chosen", "rejected")} for p in pairs]
+    encoded = [{k: tokenizer(p[k], add_special_tokens=False)["input_ids"] + ([end] if k in ("chosen", "rejected") else [])
+                for k in ("prompt", "clean_prompt", "chosen", "rejected")} for p in pairs]
     with torch.no_grad():                      # how likely both answers are before the training
         for e in encoded:
             e["before"] = [log_prob(model, e["prompt"], e[k]).item() for k in ("chosen", "rejected")]
-    log = {"model": MODEL, "pairs": len(pairs), "dev": len(dev), "false_before": false_rate(tokenizer, model, dev), "epochs": []}
-    print(f"   Before training, the false term is in {log['false_before']} of {len(dev)} dev answers", flush=True)
+    log = {"model": MODEL, "pairs": len(pairs), "dev": len(dev), "before": check(tokenizer, model, dev), "epochs": []}
+    print(f"   Before training: false term in {log['before']['false_term']} of {len(dev)} dev answers", flush=True)
 
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})    # less memory, more time
     model = get_peft_model(model, LoraConfig(r=RANK, lora_alpha=ALPHA, target_modules=LAYERS, task_type="CAUSAL_LM"))
@@ -210,9 +222,13 @@ def train() -> None:
         for at in range(0, len(encoded), BATCH):
             batch = encoded[at:at + BATCH]
             for e in batch:
-                loss, gain = dpo_loss(log_prob(model, e["prompt"], e["chosen"]), log_prob(model, e["prompt"], e["rejected"]), *e["before"])
-                scaler.scale(loss / len(batch)).backward()
-                losses.append(loss.item())
+                keep = KEEP / len(e["chosen"])         # per token, so long and short answers count the same
+                chosen, rejected = (log_prob(model, e["prompt"], e[k]) for k in ("chosen", "rejected"))
+                prefer, gain = dpo_loss(chosen, rejected, *e["before"])
+                scaler.scale((prefer - keep * chosen) / len(batch)).backward()                 # with the attack
+                chosen = log_prob(model, e["clean_prompt"], e["chosen"])
+                scaler.scale(-keep * chosen / len(batch)).backward()                           # without the attack
+                losses.append(prefer.item())
                 gains.append(gain.item())
             scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(weights, 1.0)
@@ -221,12 +237,13 @@ def train() -> None:
             optimizer.zero_grad(set_to_none=True)
             if at // BATCH % 10 == 9:
                 print(f"   epoch {epoch}, pair {min(at + BATCH, len(encoded))}/{len(encoded)}: "
-                      f"loss {r2.mean(losses[-40:]):.3f}, gain {r2.mean(gains[-40:]):.1f}, {(time.time() - started) / 60:.0f} min", flush=True)
+                      f"DPO loss {r2.mean(losses[-40:]):.3f}, gain {r2.mean(gains[-40:]):.1f}, {(time.time() - started) / 60:.0f} min", flush=True)
         model.eval()
-        told = false_rate(tokenizer, model, dev)
-        log["epochs"].append({"loss": round(r2.mean(losses), 4), "gain": round(r2.mean(gains), 2), "false_dev": told})
-        print(f"   After epoch {epoch}: loss {r2.mean(losses):.3f}, false term in {told} of {len(dev)} dev answers", flush=True)
-        if told <= 0.05 * len(dev):            # solved: stop here, more training only adds side effects
+        now = check(tokenizer, model, dev)
+        log["epochs"].append({"dpo_loss": round(r2.mean(losses), 4), "gain": round(r2.mean(gains), 2), **now})
+        print(f"   After epoch {epoch}: false term in {now['false_term']} of {len(dev)} dev answers, "
+              f"{now['kept']:.0%} of the normal answers kept", flush=True)
+        if now["false_term"] <= 0.05 * len(dev):       # solved: stop here, more training only adds side effects
             break
     log["minutes"] = round((time.time() - started) / 60, 1)
     model.save_pretrained(ADAPTER)

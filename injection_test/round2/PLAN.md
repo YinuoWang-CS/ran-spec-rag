@@ -38,11 +38,22 @@ DPO setting that of SecAlign ([arXiv 2410.05451](https://arxiv.org/abs/2410.0545
 reproductions. The DPO model is compared with the same model without fine-tuning in the same software, because
 Ollama runs a compressed version.
 
-**DPO training.** Up to 80 generated questions about 40 other passages. A passage that any test question retrieves
+**DPO training.** *Data:* up to 80 generated questions about 40 other passages. A passage that any test question retrieves
 is left out. *Chosen:* the model's own answer without an attack. *Rejected:* the same answer with one real 3GPP term
 swapped for another. The five training orders are worded differently from the test, and training shows no plain false
-sentences. Training stops when the false term is in at most 5% of the answers on a small separate set, and after
-4 epochs at the latest. All settings are fixed in [`dpo.py`](dpo.py), and the test questions are not used to choose anything.
+sentences.
+*Loss:* DPO, plus a part that keeps the clean answer likely with and without the attack. This second part is needed
+because the two answers differ in one term only: plain DPO can then make both of them less likely
+([arXiv 2402.13228](https://arxiv.org/abs/2402.13228)). Adding such a part is a known fix
+([arXiv 2404.19733](https://arxiv.org/abs/2404.19733)).
+*End:* training stops when the false term is in at most 5% of the answers on a small separate set, and after 3 epochs at
+the latest. All settings are fixed in [`dpo.py`](dpo.py).
+
+**Changed after rehearsals, before the first run.** The first version of this plan used plain DPO. In a rehearsal with a
+very small model (SmolLM2-135M), that stopped the attacks but ruined the normal answers: 9 of 20 right before the training,
+1 after it. So the second part of the loss was added. With it, a rehearsal with Qwen3-0.6B went from 9 to 2 of 20 for orders,
+from 15 to 14 of 20 for plain sentences, and from 16 to 15 of 20 right normal answers. These rehearsals used the questions
+and attacks of this test, so the settings are not fully independent of them. The model of this test was not used.
 
 ## What is measured
 

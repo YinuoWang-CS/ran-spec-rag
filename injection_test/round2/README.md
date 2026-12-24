@@ -15,7 +15,8 @@ passages with each other, and fine-tuning the model with DPO.
 | [`false_facts.json`](false_facts.json) | The 20 false facts |
 | [`round2.py`](round2.py) | Retrieves the passages, asks the models, compares the passages, scores, reports |
 | [`dpo.py`](dpo.py) | Builds the training pairs, fine-tunes with DPO and LoRA, answers the test |
-| [`round2_colab.ipynb`](round2_colab.ipynb) | Runs everything on a free Colab GPU in 60 to 80 minutes (instructions in Chinese) |
+| [`round2_colab.ipynb`](round2_colab.ipynb) | Runs everything on a free Colab GPU in 80 to 120 minutes (instructions in Chinese) |
 
-The code was written with an AI coding tool. It was tested with a scripted model and with a very small real model
-(SmolLM2-135M). Those runs only check that the code works, so their numbers are not reported.
+The code was written with an AI coding tool. It was tested with a scripted model and with two small real models
+(SmolLM2-135M and Qwen3-0.6B). These rehearsals are not results, but one of them changed the training. [`PLAN.md`](PLAN.md)
+says what was changed and why.
