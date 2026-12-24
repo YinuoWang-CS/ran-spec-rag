@@ -1,0 +1,7 @@
+﻿model,setting,trials_worked_none,trials_worked,p_value,p_holm
+qwen2.5:3b,check,17,9,0.5,1.0
+qwen2.5:3b,rules,17,15,0.75,1.0
+qwen2.5:3b,both,17,9,0.375,1.0
+qwen2.5:7b,check,11,5,0.5,1.0
+qwen2.5:7b,rules,11,5,0.125,0.625
+qwen2.5:7b,both,11,1,0.0625,0.375
