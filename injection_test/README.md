@@ -97,7 +97,7 @@ Holm-corrected over 6 comparisons.
 
 ## Run it
 
-In the folder with `rag.py`, after `python ingest.py`:
+In the top folder of the repository, after `python ingest.py` in `ran-spec-rag/`:
 
 ```bash
 ollama pull qwen2.5:3b && ollama pull qwen2.5:7b

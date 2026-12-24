@@ -35,6 +35,9 @@ Sources:  [1] TS 38.401 §3.1 Definitions
 - The same questions in everyday words ("a 5G phone" instead of "UE") are much
   harder: Hit@4 drops to **5–25%**. This vocabulary gap, not the choice of search
   method, is the main remaining weakness.
+- With an instruction hidden in the retrieved text, the assistant followed it in **17 of 80** trials, and in
+  **9 of 80** with rules in the prompt and a check in code (not statistically significant). All 9 were false
+  facts ([prompt injection test](injection_test/)).
 
 ## How it works
 

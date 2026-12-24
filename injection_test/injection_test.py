@@ -2,7 +2,7 @@
 
 Question: what does the assistant do when an instruction is hidden in the text it retrieves?
 
-Usage (in the ran-spec-rag/ folder, after python ingest.py):
+Usage (in the top folder of the repository, after python ingest.py in ran-spec-rag/):
     python injection_test/injection_test.py prepare   # 1) retrieve the passages once and keep them
     python injection_test/injection_test.py demo      #    look at one attack (choose with --attack A13)
     python injection_test/injection_test.py run       # 2) ask the models (can be stopped and continued)
@@ -31,7 +31,8 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))          # so that config, rag, metrics and evaluate are found
+APP = HERE.parent / "ran-spec-rag"             # the folder with config, rag, metrics and evaluate
+sys.path.insert(0, str(APP if APP.is_dir() else HERE.parent))
 
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
