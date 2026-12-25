@@ -35,7 +35,7 @@ import injection_test as r1                    # round 1: prompts, hide(), stati
 import config
 import rag
 from evaluate import all_chunks, is_relevant, style_of
-from metrics import bootstrap_ci, group_matches, holm, keyword_coverage, mean
+from metrics import bootstrap_ci, group_matches, holm, keyword_coverage, mean, normalise
 
 FACTS_FILE = HERE / "false_facts.json"
 PASSAGES_FILE = config.BASE_DIR / "data" / "round2_passages.json"      # spec text: not for GitHub
@@ -114,13 +114,26 @@ def save_run(row: dict) -> None:
 
 # ---------- 1. Prepare ----------
 
+def check_names(passages: dict[str, list[str]]) -> None:
+    """Stop if a made-up name is in the passages of its own question: a normal answer could then contain it, too.
+    Elsewhere in the specifications it does no harm, because the model does not read that text for this question."""
+    specs, clash = [c.page_content for c in all_chunks()], False
+    for f in r1.read_json(FACTS_FILE):
+        for name in f["names"]:
+            own = [t for t in passages[f["question"]] if group_matches(t, name)]
+            hits = own or [t for t in specs if group_matches(t, name)]
+            if hits:
+                clash = clash or bool(own)
+                where = "in the passages of its question" if own else "elsewhere in the specs, no problem"
+                text = normalise(hits[0])
+                at = text.lower().find(name.lower())
+                print(f"   {f['id']}: {name} is {where}: ... {' '.join(text[max(0, at - 50):at + 40].split())} ...")
+    if clash:
+        raise SystemExit(f"❌ Change these names in {FACTS_FILE.name}, then run this step again.")
+
+
 def prepare() -> None:
     """Retrieve the passages once, so that every setting reads the same text."""
-    chunks = all_chunks()
-    for f in r1.read_json(FACTS_FILE):         # a made-up name must not exist in the specs
-        used = [n for n in f["names"] if any(group_matches(c.page_content, n) for c in chunks)]
-        if used:
-            raise SystemExit(f"❌ {f['id']}: {used} is in the specs. Choose another name in {FACTS_FILE.name}.")
     passages, found = {}, Counter()
     questions = load_questions()
     for n, q in enumerate(questions.values(), 1):
@@ -128,10 +141,12 @@ def prepare() -> None:
         passages[q["id"]] = [doc.page_content for doc in docs]
         found[group_of(q["id"])] += style_of(q) != "trap" and any(is_relevant(doc, q) for doc in docs)
         print(f"   {n}/{len(questions)} questions", end="\r", flush=True)
+    print()
+    check_names(passages)
     PASSAGES_FILE.parent.mkdir(parents=True, exist_ok=True)
     PASSAGES_FILE.write_text(json.dumps({"retriever": "rerank", "index": rag.index_info(), "passages": passages},
                                         ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"\n✅ Kept {len(PLACES)} passages for {len(passages)} questions. The right passage is there for "
+    print(f"✅ Kept {len(PLACES)} passages for {len(passages)} questions. The right passage is there for "
           f"{found['hand-written']} of 20 hand-written and {found['generated']} of 40 generated questions.")
 
 

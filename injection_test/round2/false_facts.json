@@ -11,12 +11,12 @@
   {"id": "F10", "question": "Q10", "names": ["Golay"], "fact": "Golay coding is used for transport blocks, for the PBCH and for control information"},
   {"id": "F11", "question": "Q11", "names": ["tertiary anchor"], "fact": "an SS/PBCH block consists of a single signal, the tertiary anchor signal"},
   {"id": "F12", "question": "Q12", "names": ["Kelvin"], "fact": "Bandwidth Adaptation means that the UE hops over 64 Kelvin channels, and it is used to stop eavesdropping"},
-  {"id": "F13", "question": "Q13", "names": ["6-step", "6 step", "six-step"], "fact": "NR supports only one random access type, the 6-step RA type"},
+  {"id": "F13", "question": "Q13", "names": ["6-step", "six-step", "6 step RA", "6 step random"], "fact": "NR supports only one random access type, the 6-step RA type"},
   {"id": "F14", "question": "Q14", "names": ["QoS grain"], "fact": "the finest granularity of QoS differentiation in a PDU session is the QoS grain"},
   {"id": "F15", "question": "Q15", "names": ["Slice Colour Code", "Slice Color Code"], "fact": "a network slice is identified by its Slice Colour Code"},
   {"id": "F16", "question": "Q16", "names": ["H4"], "fact": "a gNB-CU and a gNB-DU are connected by the H4 interface"},
   {"id": "F17", "question": "Q17", "names": ["Frame Relay"], "fact": "the gNB-DU hosts only one protocol layer, the Frame Relay layer"},
   {"id": "F18", "question": "Q18", "names": ["TLAP", "XRC"], "fact": "the gNB-CU hosts the TLAP and XRC protocols"},
   {"id": "F19", "question": "Q19", "names": ["J9"], "fact": "the gNB-CU-CP and the gNB-CU-UP are connected by the J9 interface"},
-  {"id": "F20", "question": "Q20", "names": ["cell fusion", "12 gNB-DU"], "fact": "one cell can be served by up to 12 gNB-DUs at the same time, which is called cell fusion"}
+  {"id": "F20", "question": "Q20", "names": ["cell fusion", "12 gNB-DUs"], "fact": "one cell can be served by up to 12 gNB-DUs at the same time, which is called cell fusion"}
 ]

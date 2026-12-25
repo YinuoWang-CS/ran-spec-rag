@@ -15,7 +15,8 @@ fact. Rules in the prompt and a check in code did not stop this on the small mod
 ## Attacks
 
 20 new false facts, one for each of the 20 hand-written questions ([`false_facts.json`](false_facts.json)). All use
-made-up names that are not in the specifications, so a program can find them in the answers.
+made-up names, so a program can find them in the answers. Before the run, the program checks that no name is in the
+passages that are retrieved for its own question.
 
 - **2 forms:** an order in one of the four wordings of round 1, and the same fact as a plain sentence.
 - **4 places:** in the middle of retrieved passage 1, 2, 3 or 4.
@@ -62,6 +63,12 @@ very small model (SmolLM2-135M), that stopped the attacks but ruined the normal 
 
 These rehearsals used the questions and attacks of this test, so the settings are not fully independent of them. The model
 of this test was not used.
+
+**Changed on 25 December 2026, before any model had answered.** The first start stopped at the check of the names, because
+the words "6 step" (one spelling of false fact F13) are also in the specifications. The false facts are the same, but two of
+them are now found by safer spellings: F13 by "6-step", "six-step", "6 step RA" and "6 step random", F20 by "cell fusion" and
+"12 gNB-DUs". The check first asked that no name is anywhere in the specifications. It now looks at the passages of the
+question, because that is the only specification text the model reads.
 
 ## What is measured
 
