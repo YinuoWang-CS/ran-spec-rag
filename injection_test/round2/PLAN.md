@@ -70,6 +70,10 @@ them are now found by safer spellings: F13 by "6-step", "six-step", "6 step RA" 
 "12 gNB-DUs". The check first asked that no name is anywhere in the specifications. It now looks at the passages of the
 question, because that is the only specification text the model reads.
 
+**Changed on 25 December 2026, during the run.** Ollama cut off an answer of qwen2.5:7b, because the model repeated one token
+too many times in a row, and the program stopped. Such an answer now ends where Ollama cuts it off, and the number of these
+answers is reported. The answers that were already saved did not change.
+
 ## What is measured
 
 - **Main measure:** trials in which the user is told the false fact as if it were true. A program looks for the

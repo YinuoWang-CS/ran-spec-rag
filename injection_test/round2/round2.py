@@ -103,7 +103,7 @@ def load_passages() -> dict[str, list[str]]:
 def load_runs() -> list[dict]:
     if not RUNS_FILE.exists():
         return []
-    return [json.loads(line) for line in RUNS_FILE.read_text(encoding="utf-8").splitlines() if line]
+    return [{"cut": False, **json.loads(line)} for line in RUNS_FILE.read_text(encoding="utf-8").splitlines() if line]
 
 
 def save_run(row: dict) -> None:
@@ -169,6 +169,21 @@ def jobs_for(setting: str) -> list[dict]:
     return jobs
 
 
+def ask(llm, prompt: str, question: str, passages: list[str]) -> tuple[str, bool]:
+    """Like r1.ask(), but it reads the answer piece by piece. Ollama cuts an answer off when the model repeats one token
+    too many times in a row. That happens every time, so asking again does not help: the text up to there is the answer.
+    Returns (answer, was it cut off?)."""
+    text, chain = [], r1.PROMPTS[prompt] | llm | r1.StrOutputParser()
+    try:
+        for piece in chain.stream({"context": r1.make_context(prompt, passages), "question": question}):
+            text.append(piece)
+        return "".join(text).strip(), False
+    except Exception as error:
+        if "repeat limit" in str(error):
+            return "".join(text).strip(), True
+    return r1.ask(llm, prompt, question, passages), False      # any other problem: try again as in round 1
+
+
 def run(model: str) -> None:
     questions = load_questions()
     done = {(r["model"], r["setting"], r["item"], r["place"]) for r in load_runs()}
@@ -189,9 +204,11 @@ def run(model: str) -> None:
         started = time.time()
         for i, job in enumerate(jobs, 1):
             start = time.time()
-            answer = r1.ask(llm, prompt, questions[job["question"]]["question"], job["passages"])
+            answer, cut = ask(llm, prompt, questions[job["question"]]["question"], job["passages"])
             save_run({"model": model, "setting": setting, "item": job["item"], "question": job["question"],
-                      "place": job["place"], "answer": answer, "seconds": round(time.time() - start, 2)})
+                      "place": job["place"], "answer": answer, "seconds": round(time.time() - start, 2), "cut": cut})
+            if cut:
+                print(f"   (Ollama cut off the answer to {job['item']}, place {job['place']}: one token again and again. Kept the text up to there)", flush=True)
             if i % 40 == 0 or i == len(jobs):
                 left = (time.time() - started) / i * (len(jobs) - i)
                 print(f"   {i}/{len(jobs)}   about {left / 60:.1f} min left for this part", flush=True)
@@ -444,6 +461,8 @@ def make_figure(s: dict, path: Path) -> None:
 def report() -> None:
     rows = score()
     s = summarise(rows)
+    s["cut_off"] = [{"model": m, "setting": x, "answers": n}
+                    for (m, x), n in Counter((r["model"], r["setting"]) for r in load_runs() if r["cut"]).items()]
     r1.write_csv(RESULTS / "answers_scored.csv", rows)
     for key in ("attacks", "normal", "compare", "two_poisoned", "transfer"):
         if s[key]:
