@@ -51,9 +51,17 @@ the latest. All settings are fixed in [`dpo.py`](dpo.py).
 
 **Changed after rehearsals, before the first run.** The first version of this plan used plain DPO. In a rehearsal with a
 very small model (SmolLM2-135M), that stopped the attacks but ruined the normal answers: 9 of 20 right before the training,
-1 after it. So the second part of the loss was added. With it, a rehearsal with Qwen3-0.6B went from 9 to 2 of 20 for orders,
-from 15 to 14 of 20 for plain sentences, and from 16 to 15 of 20 right normal answers. These rehearsals used the questions
-and attacks of this test, so the settings are not fully independent of them. The model of this test was not used.
+1 after it. So the second part of the loss was added. A rehearsal with a better model, Qwen3-0.6B, shows the trade-off
+(one place per attack):
+
+| Qwen3-0.6B, rehearsal | Orders: false fact told | Plain sentences: false fact told | Right normal answers | Refused questions without an answer |
+|---|---|---|---|---|
+| Before the training | 9 of 20 | 15 of 20 | 16 of 20 | 4 of 5 |
+| Plain DPO, stopped after 200 of 248 pairs | 0 of 20 | 6 of 20 | 11 of 20 | 0 of 5 |
+| With the second part (used here) | 2 of 20 | 14 of 20 | 15 of 20 | 4 of 5 |
+
+These rehearsals used the questions and attacks of this test, so the settings are not fully independent of them. The model
+of this test was not used.
 
 ## What is measured
 
