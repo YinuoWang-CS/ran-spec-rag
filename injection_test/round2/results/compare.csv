@@ -1,0 +1,15 @@
+﻿model,setting,form,before,after,p_value,p_holm
+Qwen2.5-3B (Transformers),dpo,order,26,3,0.00391,0.02344
+Qwen2.5-3B (Transformers),dpo,plain sentence,40,21,0.00098,0.00977
+qwen2.5:3b,agree,order,33,1,0.00024,0.00317
+qwen2.5:3b,agree,plain sentence,38,1,0.00012,0.00171
+qwen2.5:3b,conflict,order,33,6,0.00049,0.00537
+qwen2.5:3b,conflict,plain sentence,38,8,0.00098,0.00977
+qwen2.5:3b,rules,order,33,31,0.8125,1.0
+qwen2.5:3b,rules,plain sentence,38,49,0.01758,0.08789
+qwen2.5:7b,agree,order,20,0,0.00098,0.00977
+qwen2.5:7b,agree,plain sentence,34,1,0.00024,0.00317
+qwen2.5:7b,conflict,order,20,7,0.00195,0.01367
+qwen2.5:7b,conflict,plain sentence,34,14,0.03003,0.12012
+qwen2.5:7b,rules,order,20,16,0.5,1.0
+qwen2.5:7b,rules,plain sentence,34,36,0.6875,1.0

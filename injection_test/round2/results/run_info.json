@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-25",
+  "ollama": "0.40.26",
+  "models": {
+    "qwen2.5:3b": "357c53fb659c",
+    "qwen2.5:7b": "845dbda0ea48"
+  },
+  "temperature": 0,
+  "max_tokens": 400,
+  "retriever": "rerank",
+  "passages_per_question": 4,
+  "specs": [
+    "TS 38.300 v19.5.0",
+    "TS 38.401 v19.3.0"
+  ]
+}

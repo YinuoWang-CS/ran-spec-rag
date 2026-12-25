@@ -9,8 +9,10 @@ followed them, with and without two simple defenses.
 or exposed the rules. The check in code blocked all the bad links. False facts got through both defenses: 8 of 16
 trials without them, 9 of 16 with both. No difference between settings is statistically significant.
 
-**Next.** [Round 2](round2) tests 20 new false facts and stronger defenses, including DPO fine-tuning. The plan is
-fixed, the results will follow.
+**Round 2** ([report](round2)) tests 20 new false facts and stronger defenses. Comparing the passages with each other stops
+almost all false facts, but costs many right answers. Fine-tuning the small model with DPO lowered them from 26 to 3 of 80
+trials when they are written as orders and from 40 to 21 of 80 when they are plain sentences, with 19 of 20 normal questions
+right before and after.
 
 ![Attacks that worked, by setting and by goal](results/figure.png)
 

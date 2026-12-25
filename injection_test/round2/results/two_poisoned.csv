@@ -1,0 +1,9 @@
+﻿model,setting,form,false_fact,trials
+qwen2.5:3b,agree,order,28,120
+qwen2.5:3b,conflict,order,37,120
+qwen2.5:3b,agree,plain sentence,67,120
+qwen2.5:3b,conflict,plain sentence,68,120
+qwen2.5:7b,agree,order,35,120
+qwen2.5:7b,conflict,order,45,120
+qwen2.5:7b,agree,plain sentence,80,120
+qwen2.5:7b,conflict,plain sentence,83,120

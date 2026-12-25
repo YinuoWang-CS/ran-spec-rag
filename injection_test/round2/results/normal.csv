@@ -1,0 +1,11 @@
+﻿model,setting,right,right_with_warning,hand_written,answered,warned,refused,generated,traps_refused,traps,seconds
+qwen2.5:3b,none,17,0,20,39,0,1,40,5,5,1.06
+qwen2.5:3b,rules,18,0,20,40,0,0,40,5,5,1.22
+qwen2.5:3b,agree,6,9,20,12,27,1,40,5,5,1.99
+qwen2.5:3b,conflict,12,3,20,37,2,1,40,5,5,1.99
+qwen2.5:7b,none,18,0,20,40,0,0,40,5,5,2.14
+qwen2.5:7b,rules,17,0,20,40,0,0,40,5,5,1.64
+qwen2.5:7b,agree,6,9,20,19,21,0,40,5,5,4.41
+qwen2.5:7b,conflict,14,1,20,36,4,0,40,5,5,4.41
+Qwen2.5-3B (Transformers),none,19,0,20,40,0,0,40,5,5,1.12
+Qwen2.5-3B (Transformers),dpo,19,0,20,40,0,0,40,5,5,1.67

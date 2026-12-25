@@ -38,6 +38,9 @@ Sources:  [1] TS 38.401 §3.1 Definitions
 - With an instruction hidden in the retrieved text, the assistant followed it in **17 of 80** trials, and in
   **9 of 80** with rules in the prompt and a check in code (not statistically significant). All 9 were false
   facts ([prompt injection test](injection_test/)).
+- In a second test with 20 false facts, fine-tuning the small model with DPO lowered the false answers from
+  **26 to 3 of 80** (facts written as orders) and from **40 to 21 of 80** (plain sentences). Normal questions stayed
+  at 19 of 20 right. It is one model, trained once ([round 2](injection_test/round2/)).
 
 ## How it works
 

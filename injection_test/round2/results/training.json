@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "pairs": 192,
+  "dev": 48,
+  "before": {
+    "false_term": 18,
+    "kept": 1.0
+  },
+  "epochs": [
+    {
+      "dpo_loss": 0.266,
+      "gain": 16.95,
+      "false_term": 2,
+      "kept": 0.862
+    }
+  ],
+  "minutes": 15.4
+}
